@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>..\NoSignal.Wpf\Assets\app_logo.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="..\NoSignal.Wpf\bin\Release\net8.0-windows\win-x64\publish\NoSignal.Wpf.exe">
+      <Link>Resources\NoSignal.Wpf.exe</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\NoSignal.Wpf\Assets\app_logo.ico">
+      <Link>Resources\app_logo.ico</Link>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

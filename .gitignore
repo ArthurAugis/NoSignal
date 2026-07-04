@@ -1,0 +1,32 @@
+## Build outputs
+[Bb]in/
+[Oo]bj/
+dist/
+
+## Visual Studio cache and configs
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+## NuGet packages
+packages/
+*.nuget.props
+*.nuget.targets
+
+## IDEs (Rider, VS Code)
+.idea/
+.vscode/
+
+## OS-specific files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+## Local App Data / Testing leftovers
+/windows/NoSignal/
+/windows/NoSignalApp/
+*.log
+*.tmp
