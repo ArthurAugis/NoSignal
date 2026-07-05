@@ -6,7 +6,7 @@
         xmlns:viewmodels="clr-namespace:NoSignal.Wpf.ViewModels"
         xmlns:converters="clr-namespace:NoSignal.Wpf.Converters"
         mc:Ignorable="d"
-        Title="NoSignal" Height="580" Width="940"
+        Title="NoSignal" Height="580" Width="940" MinWidth="600" MinHeight="500"
         Background="#07070A" Foreground="White"
         WindowStartupLocation="CenterScreen"
         WindowStyle="SingleBorderWindow" AllowsTransparency="False" Icon="/Assets/logo.png">
@@ -549,13 +549,14 @@
                                         <DataTrigger Binding="{Binding IsNarrowMode}" Value="True">
                                             <Setter Property="HorizontalAlignment" Value="Center"/>
                                             <Setter Property="Width" Value="38"/>
+                                            <Setter Property="Padding" Value="0"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Path Data="M 0,5 H 10 M 5,0 V 10" Stroke="White" StrokeThickness="1.5" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="Create Playlist" FontSize="12" VerticalAlignment="Center"
+                                <Path Data="M 0,5 H 10 M 5,0 V 10" Stroke="White" StrokeThickness="1.5" Width="10" Height="10" Stretch="Uniform" VerticalAlignment="Center"/>
+                                <TextBlock Text="Create Playlist" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"
                                            Visibility="{Binding IsNarrowMode, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                             </StackPanel>
                         </Button>
@@ -568,13 +569,14 @@
                                         <DataTrigger Binding="{Binding IsNarrowMode}" Value="True">
                                             <Setter Property="HorizontalAlignment" Value="Center"/>
                                             <Setter Property="Width" Value="38"/>
+                                            <Setter Property="Padding" Value="0"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Button.Style>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                <Path Data="M12,4V1L8,5l4,4V6c3.31,0,6,2.69,6,6c0,1.01,-0.25,1.97,-0.7,2.8l1.46,1.46C19.54,15.03,20,13.57,20,12C20,7.58,16.42,4,12,4z M12,18c-3.31,0,-6,-2.69,-6,-6c0,-1.01,0.25,-1.97,0.7,-2.8L5.24,7.74C4.46,8.97,4,10.43,4,12c0,4.42,3.58,8,8,8v3l4,-4l-4,-4V18z" Fill="White" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                <TextBlock Text="Sync Devices" FontSize="12" VerticalAlignment="Center"
+                                <Path Data="M12,4V1L8,5l4,4V6c3.31,0,6,2.69,6,6c0,1.01,-0.25,1.97,-0.7,2.8l1.46,1.46C19.54,15.03,20,13.57,20,12C20,7.58,16.42,4,12,4z M12,18c-3.31,0,-6,-2.69,-6,-6c0,-1.01,0.25,-1.97,0.7,-2.8L5.24,7.74C4.46,8.97,4,10.43,4,12c0,4.42,3.58,8,8,8v3l4,-4l-4,-4V18z" Fill="White" Width="12" Height="12" Stretch="Uniform" VerticalAlignment="Center"/>
+                                <TextBlock Text="Sync Devices" FontSize="12" VerticalAlignment="Center" Margin="8,0,0,0"
                                            Visibility="{Binding IsNarrowMode, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
                             </StackPanel>
                         </Button>
