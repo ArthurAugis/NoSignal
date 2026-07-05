@@ -168,7 +168,7 @@ namespace NoSignal.Installer
                 using (var key = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(registryPath))
                 {
                     key.SetValue("DisplayName", "NoSignal");
-                    key.SetValue("DisplayVersion", "1.0.0");
+                    key.SetValue("DisplayVersion", "1.1.0");
                     key.SetValue("Publisher", "NoSignal");
                     key.SetValue("DisplayIcon", icoPath);
                     key.SetValue("UninstallString", "\"" + uninstallExePath + "\" /uninstall");

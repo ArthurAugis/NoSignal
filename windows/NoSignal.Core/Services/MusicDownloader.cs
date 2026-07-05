@@ -26,6 +26,43 @@ namespace NoSignal.Core.Services
             var results = new List<Track>();
             try
             {
+                bool isPlaylistQuery = false;
+                if (query.StartsWith("http", StringComparison.OrdinalIgnoreCase) || query.Contains("list="))
+                {
+                    isPlaylistQuery = true;
+                }
+                else if ((query.StartsWith("PL", StringComparison.OrdinalIgnoreCase) || 
+                          query.StartsWith("UU", StringComparison.OrdinalIgnoreCase) || 
+                          query.StartsWith("FL", StringComparison.OrdinalIgnoreCase) || 
+                          query.StartsWith("LL", StringComparison.OrdinalIgnoreCase) || 
+                          query.StartsWith("RD", StringComparison.OrdinalIgnoreCase)) 
+                         && query.Length >= 18 && !query.Contains(" "))
+                {
+                    isPlaylistQuery = true;
+                }
+
+                if (isPlaylistQuery)
+                {
+                    var playlistId = YoutubeExplode.Playlists.PlaylistId.TryParse(query);
+                    if (playlistId != null)
+                    {
+                        var playlistVideos = _youtube.Playlists.GetVideosAsync(playlistId.Value);
+                        await foreach (var video in playlistVideos)
+                        {
+                            var track = new Track
+                            {
+                                Id = video.Id.Value,
+                                Title = video.Title,
+                                Author = video.Author.ChannelTitle,
+                                Duration = video.Duration,
+                                ThumbnailUrl = video.Thumbnails.OrderByDescending(t => t.Resolution.Area).FirstOrDefault()?.Url ?? string.Empty
+                            };
+                            results.Add(track);
+                        }
+                        return results;
+                    }
+                }
+
                 var searchResults = _youtube.Search.GetResultsAsync(query);
                 int count = 0;
                 await foreach (var result in searchResults)
@@ -42,9 +79,24 @@ namespace NoSignal.Core.Services
                         };
                         results.Add(track);
                         count++;
-                        if (count >= 20)
-                            break;
                     }
+                    else if (result is PlaylistSearchResult playlist)
+                    {
+                        var track = new Track
+                        {
+                            Id = playlist.Id.Value,
+                            Title = playlist.Title,
+                            Author = playlist.Author?.ChannelTitle ?? "Playlist",
+                            Duration = null,
+                            ThumbnailUrl = playlist.Thumbnails.OrderByDescending(t => t.Resolution.Area).FirstOrDefault()?.Url ?? string.Empty,
+                            IsPlaylist = true
+                        };
+                        results.Add(track);
+                        count++;
+                    }
+
+                    if (count >= 30)
+                        break;
                 }
             }
             catch (Exception ex)

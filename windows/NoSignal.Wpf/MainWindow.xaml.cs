@@ -10,8 +10,48 @@ namespace NoSignal.Wpf
         public MainWindow()
         {
             InitializeComponent();
-            DataContext = new MainWindowViewModel();
+            var vm = new MainWindowViewModel();
+            DataContext = vm;
+            vm.PropertyChanged += (s, e) =>
+            {
+                if (e.PropertyName == "IsWindowFullscreen")
+                {
+                    UpdateWindowFullscreen(vm.IsWindowFullscreen);
+                }
+            };
             SizeChanged += MainWindow_SizeChanged;
+        }
+
+        private WindowStyle _previousWindowStyle = WindowStyle.SingleBorderWindow;
+        private WindowState _previousWindowState = WindowState.Normal;
+        private ResizeMode _previousResizeMode = ResizeMode.CanResize;
+        private System.Windows.Shell.WindowChrome? _savedWindowChrome;
+
+        private void UpdateWindowFullscreen(bool isFullscreen)
+        {
+            if (isFullscreen)
+            {
+                _previousWindowStyle = WindowStyle;
+                _previousWindowState = WindowState;
+                _previousResizeMode = ResizeMode;
+                _savedWindowChrome = System.Windows.Shell.WindowChrome.GetWindowChrome(this);
+
+                System.Windows.Shell.WindowChrome.SetWindowChrome(this, null);
+                WindowStyle = WindowStyle.None;
+                ResizeMode = ResizeMode.NoResize;
+                WindowState = WindowState.Normal; 
+                WindowState = WindowState.Maximized;
+            }
+            else
+            {
+                WindowStyle = _previousWindowStyle;
+                ResizeMode = _previousResizeMode;
+                WindowState = _previousWindowState;
+                if (_savedWindowChrome != null)
+                {
+                    System.Windows.Shell.WindowChrome.SetWindowChrome(this, _savedWindowChrome);
+                }
+            }
         }
 
         private void MainWindow_SizeChanged(object sender, SizeChangedEventArgs e)

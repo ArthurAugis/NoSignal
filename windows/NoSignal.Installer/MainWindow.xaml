@@ -119,7 +119,7 @@
                         <RowDefinition x:Name="InputsRow" Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="Install NoSignal v1.0" Foreground="White" FontSize="20" FontWeight="Bold"/>
+                    <TextBlock Grid.Row="0" Text="Install NoSignal v1.1" Foreground="White" FontSize="20" FontWeight="Bold"/>
                     <TextBlock Grid.Row="1" Text="Choose the installation directory and your preferences." Foreground="#80FFFFFF" FontSize="13" Margin="0,4,0,24"/>
 
                     <StackPanel Grid.Row="2">
@@ -155,7 +155,7 @@
                 <Grid x:Name="FinishedGrid" Grid.Row="1" Margin="0,24,0,16" Visibility="Collapsed" VerticalAlignment="Center">
                     <StackPanel>
                         <TextBlock Text="Installation Successful!" Foreground="White" FontSize="24" FontWeight="Bold"/>
-                        <TextBlock Text="NoSignal v1.0 has been successfully installed." Foreground="#80FFFFFF" FontSize="13" Margin="0,4,0,24"/>
+                        <TextBlock Text="NoSignal v1.1 has been successfully installed." Foreground="#80FFFFFF" FontSize="13" Margin="0,4,0,24"/>
 
                         <CheckBox x:Name="LaunchCheckBox" Content="Launch NoSignal now" IsChecked="True"/>
                     </StackPanel>

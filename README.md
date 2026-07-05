@@ -1,4 +1,4 @@
-# NoSignal
+# NoSignal v1.1
 
 A sleek, modern, and immersive desktop music player built with .NET 8 and WPF. NoSignal allows you to search, download, and play music directly from YouTube with automatically synced lyrics and peer-to-peer network synchronization.
 
@@ -6,9 +6,9 @@ A sleek, modern, and immersive desktop music player built with .NET 8 and WPF. N
 
 ## Features
 
-- **High-Quality YouTube Downloader**: Search songs online and download them directly to your local library.
+- **High-Quality YouTube Downloader**: Search songs or playlists online and download them directly to your local library. Automatically creates a local playlist with the correct name and cover image when downloading a YouTube playlist.
 - **Auto-Synced Lyrics**: Automatically fetches closed captions/subtitles (English/French/etc.) from YouTube videos and renders them on screen.
-- **Immersive Fullscreen Mode**: Toggle fullscreen view using `F11` (or exit via `Escape`) to display a gorgeous, distraction-free glassmorphic lyrics visualizer.
+- **Immersive Fullscreen Modes**: Press `F11` (or exit via `Escape`) for true borderless window fullscreen covering the Windows taskbar, or click the fullscreen icon on the player bar to toggle a gorgeous, distraction-free glassmorphic lyrics visualizer.
 - **Local Network P2P Sync (Wi-Fi)**: Synchronize your music libraries, playlists, and settings across multiple devices on the same local network using a lightweight TCP socket-based protocol. No cloud account or administrative rights required.
 - **Persistent Settings**: Saves your volume preferences and player state locally.
 - **Modern Glassmorphic UI**: Beautiful dark theme designed with clean borders, micro-animations, and hand cursors for interactive elements.

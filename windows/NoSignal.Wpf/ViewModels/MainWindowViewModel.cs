@@ -9,6 +9,7 @@ using NoSignal.Core.Services;
 using NoSignal.Wpf.Services;
 using System.Net.Http;
 using System.Text.Json;
+using System.IO;
 
 namespace NoSignal.Wpf.ViewModels
 {
@@ -304,6 +305,17 @@ namespace NoSignal.Wpf.ViewModels
             set => SetProperty(ref _isFullscreen, value);
         }
 
+        private bool _isWindowFullscreen;
+        public bool IsWindowFullscreen
+        {
+            get => _isWindowFullscreen;
+            set => SetProperty(ref _isWindowFullscreen, value);
+        }
+
+        private string? _currentPlaylistId;
+        private string? _currentPlaylistTitle;
+        private string? _currentPlaylistCoverUrl;
+
         private string _lyrics = string.Empty;
         public string Lyrics
         {
@@ -326,6 +338,23 @@ namespace NoSignal.Wpf.ViewModels
         private List<Track> _originalPlayQueue = new();
         private int _playQueueIndex = -1;
 
+        private bool _isBatchDownloading;
+        public bool IsBatchDownloading
+        {
+            get => _isBatchDownloading;
+            set => SetProperty(ref _isBatchDownloading, value);
+        }
+
+        private string _batchStatus = string.Empty;
+        public string BatchStatus
+        {
+            get => _batchStatus;
+            set => SetProperty(ref _batchStatus, value);
+        }
+
+        public bool CanDownloadAll => SearchResults.Count > 0 && SearchResults.Any(r => !r.IsDownloaded && !r.IsPlaylist);
+
+        public ICommand DownloadAllCommand { get; }
         public ICommand SearchCommand { get; }
         public ICommand PlayTrackCommand { get; }
         public ICommand PlayPauseCommand { get; }
@@ -343,6 +372,8 @@ namespace NoSignal.Wpf.ViewModels
         public ICommand ToggleMuteCommand { get; }
         public ICommand ToggleFullscreenCommand { get; }
         public ICommand ExitFullscreenCommand { get; }
+        public ICommand ToggleWindowFullscreenCommand { get; }
+        public ICommand ExitWindowFullscreenCommand { get; }
         public ICommand ScanDevicesCommand { get; }
         public ICommand StartSyncCommand { get; }
 
@@ -360,6 +391,7 @@ namespace NoSignal.Wpf.ViewModels
             _player.PlaybackFinished += PlayNext;
 
             SearchCommand = new RelayCommand(async _ => await SearchAsync(), _ => !string.IsNullOrWhiteSpace(SearchQuery));
+            DownloadAllCommand = new RelayCommand(async _ => await DownloadAllAsync(), _ => CanDownloadAll && !IsBatchDownloading);
             PlayTrackCommand = new RelayCommand(PlayTrack);
             PlayPauseCommand = new RelayCommand(_ => TogglePlayPause(), _ => HasCurrentTrack);
             NextCommand = new RelayCommand(_ => PlayNext(), _ => _playQueue.Count > 0);
@@ -376,6 +408,8 @@ namespace NoSignal.Wpf.ViewModels
             ToggleMuteCommand = new RelayCommand(_ => ToggleMute());
             ToggleFullscreenCommand = new RelayCommand(_ => IsFullscreen = !IsFullscreen);
             ExitFullscreenCommand = new RelayCommand(_ => IsFullscreen = false);
+            ToggleWindowFullscreenCommand = new RelayCommand(_ => IsWindowFullscreen = !IsWindowFullscreen);
+            ExitWindowFullscreenCommand = new RelayCommand(_ => { IsWindowFullscreen = false; IsFullscreen = false; });
             ScanDevicesCommand = new RelayCommand(async _ => await ScanDevicesAsync());
             StartSyncCommand = new RelayCommand(async d => await StartSyncAsync((DiscoveredDevice)d!));
 
@@ -468,6 +502,31 @@ namespace NoSignal.Wpf.ViewModels
 
             try
             {
+                var playlistId = YoutubeExplode.Playlists.PlaylistId.TryParse(SearchQuery);
+                if (playlistId != null)
+                {
+                    try
+                    {
+                        var youtube = new YoutubeExplode.YoutubeClient();
+                        var playlist = await youtube.Playlists.GetAsync(playlistId.Value);
+                        _currentPlaylistId = playlistId.Value;
+                        _currentPlaylistTitle = playlist.Title;
+                        _currentPlaylistCoverUrl = playlist.Thumbnails.OrderByDescending(t => t.Resolution.Area).FirstOrDefault()?.Url ?? string.Empty;
+                    }
+                    catch
+                    {
+                        _currentPlaylistId = null;
+                        _currentPlaylistTitle = null;
+                        _currentPlaylistCoverUrl = null;
+                    }
+                }
+                else
+                {
+                    _currentPlaylistId = null;
+                    _currentPlaylistTitle = null;
+                    _currentPlaylistCoverUrl = null;
+                }
+
                 var results = await _downloader.SearchTracksAsync(SearchQuery);
                 var library = _playlistManager.GetLibrary();
 
@@ -476,8 +535,9 @@ namespace NoSignal.Wpf.ViewModels
                     var existing = library.FirstOrDefault(t => t.Id == res.Id);
                     var trackToUse = existing ?? res;
 
-                    SearchResults.Add(new TrackItemViewModel(trackToUse, _downloader, OnDownloadComplete));
+                    SearchResults.Add(new TrackItemViewModel(trackToUse, _downloader, OnDownloadComplete, OnLoadPlaylist));
                 }
+                OnPropertyChanged(nameof(CanDownloadAll));
             }
             finally
             {
@@ -485,10 +545,93 @@ namespace NoSignal.Wpf.ViewModels
             }
         }
 
+        private void OnLoadPlaylist(string playlistId)
+        {
+            SearchQuery = "https://www.youtube.com/playlist?list=" + playlistId;
+            if (_debounceTimer != null)
+            {
+                _debounceTimer.Stop();
+            }
+            _ = SearchAsync();
+        }
+
+        private async Task DownloadAllAsync()
+        {
+            if (IsBatchDownloading || !CanDownloadAll) return;
+            IsBatchDownloading = true;
+
+            try
+            {
+                var tracksToDownload = SearchResults.Where(r => !r.IsDownloaded && !r.IsPlaylist).ToList();
+                int total = tracksToDownload.Count;
+                int current = 0;
+
+                Playlist? localPlaylist = null;
+                if (!string.IsNullOrEmpty(_currentPlaylistId) && !string.IsNullOrEmpty(_currentPlaylistTitle))
+                {
+                    string localCoverPath = string.Empty;
+                    if (!string.IsNullOrEmpty(_currentPlaylistCoverUrl))
+                    {
+                        localCoverPath = await DownloadPlaylistCoverAsync(_currentPlaylistCoverUrl, _currentPlaylistId);
+                    }
+                    localPlaylist = _playlistManager.CreatePlaylist(_currentPlaylistTitle, string.Empty, localCoverPath);
+                }
+
+                foreach (var vm in tracksToDownload)
+                {
+                    current++;
+                    BatchStatus = $"Downloading {current} of {total}...";
+                    try
+                    {
+                        await vm.DownloadAsync();
+                        if (localPlaylist != null)
+                        {
+                            _playlistManager.AddTrackToPlaylist(localPlaylist.Id, vm.Track.Id);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Batch download error for track {vm.Track.Id}: {ex.Message}");
+                    }
+                }
+
+                if (localPlaylist != null)
+                {
+                    LoadPlaylists();
+                }
+            }
+            finally
+            {
+                IsBatchDownloading = false;
+                BatchStatus = string.Empty;
+                OnPropertyChanged(nameof(CanDownloadAll));
+            }
+        }
+
+        private async Task<string> DownloadPlaylistCoverAsync(string url, string playlistId)
+        {
+            try
+            {
+                using var client = new HttpClient();
+                var bytes = await client.GetByteArrayAsync(url);
+                var coversDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NoSignal", "Covers");
+                Directory.CreateDirectory(coversDir);
+                var targetPath = Path.Combine(coversDir, $"playlist_{playlistId}.jpg");
+                await File.WriteAllBytesAsync(targetPath, bytes);
+                return targetPath;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Failed to download cover image: {ex.Message}");
+                return string.Empty;
+            }
+        }
+
         private void OnDownloadComplete(TrackItemViewModel trackVm)
         {
             LoadLibrary();
             LoadPlaylistTracks();
+            OnPropertyChanged(nameof(CanDownloadAll));
         }
 
         private void PlayTrack(object? parameter)
@@ -762,7 +905,7 @@ namespace NoSignal.Wpf.ViewModels
                     ActiveView = "Library";
                 }
                 LoadPlaylists();
-            }));
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private void AddTrackToPlaylist(Track track)
@@ -800,7 +943,7 @@ namespace NoSignal.Wpf.ViewModels
             {
                 _playlistManager.RemoveTrackFromPlaylist(SelectedPlaylist.Id, track.Id);
                 LoadPlaylistTracks();
-            }));
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private void DeleteTrack(Track track)
@@ -854,7 +997,7 @@ namespace NoSignal.Wpf.ViewModels
                 LoadLibrary();
                 LoadPlaylists();
                 LoadPlaylistTracks();
-            }));
+            }), System.Windows.Threading.DispatcherPriority.Background);
         }
 
         private void EditPlaylist()
